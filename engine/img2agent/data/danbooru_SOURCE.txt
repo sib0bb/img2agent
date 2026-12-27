@@ -1,0 +1,7 @@
+danbooru.csv: the list behind tag completion in the prompt boxes (read by img2agent/tags.py).
+
+Source: https://github.com/DominikDoom/a1111-sd-webui-tagcomplete (tags/danbooru.csv)
+Downloaded: 2026-11-01, 3,518,020 bytes, 140,782 lines.
+License: MIT (Copyright (c) DominikDoom). Tag names and usage counts are compiled from Danbooru.
+Line format: tag,type,usage count,"alias,alias"
+To update, replace the file with the one at the same address and restart the app.

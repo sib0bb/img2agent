@@ -1,0 +1,27 @@
+# npm run package -> dist/package/win-unpacked · npm run installer -> dist/package/img2agent-Setup-<version>.exe
+# First run PyInstaller in the engine folder (docs/DEVELOPMENT.md).
+appId: com.img2agent.app
+productName: img2agent
+directories: { output: dist/package, buildResources: resources }
+files: [dist/ui, dist/shell, package.json]
+extraResources:
+  - { from: ../engine/dist/engine, to: engine }
+  - { from: resources, to: resources }
+  - { from: ../LICENSE, to: licenses/LICENSE.txt }
+  - { from: ../THIRD_PARTY.md, to: licenses/THIRD_PARTY.md }
+  - { from: node_modules/@fontsource-variable/inter/LICENSE, to: licenses/Inter-OFL.txt }
+electronLanguages: [en-US, zh-CN, ja]
+npmRebuild: false
+win: { icon: resources/icon.ico, target: dir }
+electronFuses: { runAsNode: false, enableNodeOptionsEnvironmentVariable: false, onlyLoadAppFromAsar: true }
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: img2agent
+  installerLanguages: [en_US, zh_CN, ja_JP]
+  language: "1033"
+  runAfterFinish: true
+  deleteAppDataOnUninstall: false
+  artifactName: img2agent-Setup-${version}.exe

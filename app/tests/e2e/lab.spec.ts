@@ -1,0 +1,187 @@
+import { readdir, readFile } from 'node:fs/promises'
+import path from 'node:path'
+import { dropFile, expect, goTo, finishJob, scenePrompt, test, generateButton } from './environment'
+import type { Page } from '@playwright/test'
+
+const mode = (s: Page, name: string) => s.getByRole('radiogroup', { name: 'Type of comparison' }).getByRole('radio', { name: name }).click()
+const heads = (s: Page) => s.locator('.column-head b')
+
+const ok = (s: Page) => s.getByRole('button', { name: 'Grid complete' }).waitFor({ timeout: 20_000 })
+
+async function addCharacter(s: Page, ...names: string[]): Promise<void> {
+  await s.getByRole('button', { name: 'Character', exact: true }).click()
+  for (const name of names) await s.getByRole('dialog', { name: 'Choose a character' }).getByRole('button', { name: name, exact: true }).first().click()
+  await s.getByRole('button', { name: 'Done' }).click()
+}
+
+test('character grid: columns, style LoRA, only the missing cells, swap, previous grid', async ({ environment: { page: s, comfy }, consoleLog }) => {
+  await goTo(s, 'Lab')
+  await mode(s, 'Characters')
+  await addCharacter(s, 'Dana', 'Captain Reed')
+  await expect(heads(s)).toHaveText(['Dana', 'Captain Reed'])
+  await s.getByRole('button', { name: 'Generate 6 images' }).click()
+  await ok(s)
+  await expect(s.locator('.cleanup')).toHaveText('Same seed, same settings, LoRA loaded')
+  await s.locator('.lab-setup').getByRole('button', { name: 'Add', exact: true }).click()
+  await s.getByPlaceholder('Search LoRAs').fill('lantern_artstyle')
+  await expect(s.locator('.ls')).toHaveCount(1)
+  await s.keyboard.press('Enter')
+  await expect(heads(s)).toHaveCount(4)
+  await s.locator('.lab-column .selectable', { hasText: 'Captain' }).click()
+  await expect(heads(s)).toHaveCount(3)
+  await s.getByRole('button', { name: 'Generate 3 images' }).click()
+  await ok(s)
+  expect((await comfy.command('status')).sent).toBe(9)
+
+  // Once the chosen style is saved to the character, its images stay in place
+  await s.getByRole('button', { name: '+ lantern_artstyle: finalist' }).click()
+  await s.getByRole('button', { name: 'Apply to Dana' }).click()
+  await expect(heads(s)).toHaveText(['Dana', 'Captain Reed'])
+  await expect(s.locator('.cell.none')).toHaveCount(0)
+
+  await s.getByRole('button', { name: 'Grid actions' }).click()
+  await s.getByRole('menuitem', { name: 'Swap rows and columns' }).click()
+  await expect(s.locator('.grid-head .row-head')).toHaveCount(3)
+  await s.getByRole('button', { name: 'Grid actions' }).click()
+  await s.getByRole('menuitem', { name: 'New grid' }).click()
+  await expect(s.getByText('Add characters or LoRAs to compare')).toBeVisible()
+  await s.getByRole('button', { name: 'Grid actions' }).click()
+  await s.getByRole('menuitem', { name: 'Back to the previous grid' }).click()
+  await expect(heads(s)).toHaveText(['Dana', 'Captain Reed'])
+  expect(consoleLog).toEqual([])
+})
+
+test('setting sweep: adding a value, an invalid value, saving as a new variant', async ({ environment: { page: s } }) => {
+  await goTo(s, 'Lab')
+  await mode(s, 'Setting sweep')
+  await s.getByRole('button', { name: 'Choose a character' }).click()
+  await s.getByPlaceholder('Character or series').fill('Dana')
+  await s.keyboard.press('Enter')
+  await expect(heads(s)).toHaveText(['0.7', '0.85', '1', '1.15'])
+  await s.getByRole('combobox', { name: 'Setting' }).selectOption('cfg')
+  await expect(heads(s)).toHaveText(['1', '1.5', '2', '3'])
+  for (const v of ['2.5', 'abc']) { await s.getByRole('textbox', { name: 'Add a value' }).fill(v); await s.keyboard.press('Enter') }
+  await expect(heads(s)).toHaveText(['1', '1.5', '2', '2.5', '3'])
+  await s.getByRole('button', { name: 'Generate 15 images' }).click()
+  await ok(s)
+  await expect(s.locator('.cleanup')).toHaveText('Same seed, LoRA loaded, different: CFG')
+  await s.getByRole('button', { name: '2.5: finalist' }).click()
+  await s.getByRole('button', { name: 'Save as a new variant' }).click()
+  await s.getByRole('textbox', { name: 'Name of the new variant' }).fill('Sharp')
+  await s.keyboard.press('Enter')
+  await expect(s.getByText('New variant added to Dana')).toBeVisible()
+  // Another setting is a separate test; the previous one can be opened again
+  await s.getByRole('combobox', { name: 'Setting' }).selectOption('resolution')
+  await expect(heads(s)).toHaveText(['832×1216', '1216×832'])
+  await s.getByRole('button', { name: 'Grid actions' }).click()
+  await s.getByRole('menuitem', { name: 'Back to the previous grid' }).click()
+  await expect(heads(s)).toHaveCount(5)
+})
+
+test('test prompts: dropping a PNG, editing, ordering, undoing a delete', async ({ environment: { page: s, comfy } }) => {
+  await scenePrompt(s).fill('harbor, fog, lantern')
+  await generateButton(s).click()
+  await expect(s.locator('.small:not(.pending)')).toHaveCount(1)
+  await finishJob(s)
+  const [name] = await readdir(comfy.info.output)
+  const data = await readFile(path.join(comfy.info.output, name))
+  await goTo(s, 'Lab')
+  await mode(s, 'Characters')
+  await addCharacter(s, 'Dana')
+  await dropFile(s, '.test-prompts', [{ name, data }])
+  const names = s.locator('.tp-name b')
+  await expect(names).toHaveText(['Portrait', 'Full body', 'Scene', 'harbor, fog'])
+  await expect(s.getByRole('button', { name: 'Generate 4 images' })).toBeVisible()
+  await s.getByRole('button', { name: 'Edit harbor, fog' }).click()
+  await s.getByRole('textbox', { name: 'Name', exact: true }).fill('Pier')
+  await expect(names.last()).toHaveText('Pier')
+  await s.getByRole('checkbox', { name: 'Pier' }).press('Alt+ArrowUp')
+  await expect(names).toHaveText(['Portrait', 'Full body', 'Pier', 'Scene'])
+  await s.getByRole('button', { name: 'Delete Pier' }).click()
+  await expect(names).toHaveCount(3)
+  await s.getByRole('button', { name: 'Undo' }).click()
+  await expect(names).toHaveText(['Portrait', 'Full body', 'Pier', 'Scene'])
+  await s.getByRole('radio', { name: 'SDXL' }).click()
+  await expect(names).toHaveText(['Portrait', 'Scene'])
+})
+
+test('plain LoRA and its copy without the style: saving as one image, new character, only the last two grids', async ({ environment: { page: s, folder }, consoleLog }) => {
+  await s.evaluate((grid_folder) => fetch('/m/settings', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ grid_folder }) }), folder)
+  await goTo(s, 'Lab')
+  await mode(s, 'Characters')
+  await s.getByRole('button', { name: 'LoRA file' }).click()
+  await s.getByPlaceholder('Search LoRAs').fill('daisy')
+  await s.keyboard.press('Enter')
+  await expect(s.getByPlaceholder('Search LoRAs')).toHaveCount(0)
+  await s.getByRole('textbox', { name: 'Strength of daisy_anima' }).fill('0.9')
+  await s.keyboard.press('Enter')
+  await s.locator('.lab-setup').getByRole('button', { name: 'Add', exact: true }).click()
+  await s.getByPlaceholder('Search LoRAs').fill('lantern_artstyle')
+  await expect(s.locator('.ls')).toHaveCount(1)
+  await s.keyboard.press('Enter')
+  await expect(heads(s)).toHaveCount(2)
+  await s.getByRole('switch', { name: 'Also compare without the style' }).click()
+  await expect(heads(s)).toHaveCount(1)
+  await s.getByRole('switch', { name: 'Also compare without the style' }).click()
+  await s.getByRole('button', { name: 'Generate 6 images' }).click()
+  await ok(s)
+  await expect(s.locator('.column-head small').first()).toHaveText('LoRA file, strength 0.9')
+
+  await s.getByRole('button', { name: 'Grid actions' }).click()
+  await s.getByRole('menuitem', { name: 'Save the grid as one image' }).click()
+  await expect(s.getByText(/^Saved: /)).toBeVisible({ timeout: 15_000 })
+  const saved = (await readdir(folder)).filter((a) => a.endsWith('.jpg'))
+  expect(saved).toHaveLength(1)
+  expect((await readFile(path.join(folder, saved[0]))).length).toBeGreaterThan(20_000)
+
+  await s.locator('.column-head').first().getByRole('button', { name: /finalist/ }).click()
+  await s.getByRole('button', { name: 'Save as a new character' }).click()
+  await s.getByRole('textbox', { name: 'Name of the new character' }).fill('Daisy')
+  await s.keyboard.press('Enter')
+  await expect(s.getByText('Daisy added')).toBeVisible()
+
+  // Generating a third test clears the first; only the current and the previous one stay
+  for (const [name, left] of [['Dana', 2], ['Alice', 2]] as const) {
+    await s.getByRole('button', { name: 'Grid actions' }).click()
+    await s.getByRole('menuitem', { name: 'New grid' }).click()
+    await addCharacter(s, name)
+    await s.getByRole('button', { name: 'Generate 3 images' }).click()
+    await ok(s)
+    expect(await s.evaluate(async () => (await (await fetch('/m/grids')).json() as { cell: number }[]).filter((t) => t.cell).length)).toBe(left)
+  }
+  await s.getByRole('button', { name: 'Grid actions' }).click()
+  await s.getByRole('menuitem', { name: 'Back to the previous grid' }).click()
+  await expect(heads(s)).toHaveText(['Dana'])
+  expect(consoleLog).toEqual([])
+})
+
+test('Enter pressed before the list arrives applies when it does; typing after that cancels it', async ({ environment: { page: s } }) => {
+  await goTo(s, 'Lab')
+  await mode(s, 'Characters')
+  // Slow list: the reply is released by hand.
+  await s.evaluate(() => {
+    const original = window.fetch.bind(window)
+    const w = window as unknown as { drop: () => void }
+    window.fetch = async (...a: Parameters<typeof fetch>) => {
+      if (String(a[0]).includes('/loras')) await new Promise<void>((r) => { w.drop = r })
+      return original(...a)
+    }
+  })
+  const drop = () => s.evaluate(() => (window as unknown as { drop: () => void }).drop())
+  const search = s.getByPlaceholder('Search LoRAs')
+  await s.getByRole('button', { name: 'LoRA file' }).click()
+  await search.fill('daisy')
+  await search.press('Enter')
+  await expect(search).toBeVisible()
+  await drop()
+  await expect(heads(s)).toHaveCount(1)
+  await expect(search).toHaveCount(0)
+
+  await s.getByRole('button', { name: 'LoRA file' }).click()
+  await search.fill('lantern')
+  await search.press('Enter')
+  await search.pressSequentially('_art')
+  await drop()
+  await expect(s.locator('.ls')).toHaveCount(1)
+  await expect(heads(s)).toHaveCount(1)
+})

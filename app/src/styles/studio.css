@@ -1,0 +1,96 @@
+.studio { display: flex; }
+.form { width: 304px; flex: none; border-right: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden auto; }
+.card-character { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; justify-items: start; flex: none; }
+.card-character > div { display: flex; align-items: center; gap: 8px; width: 100%; }
+.character-select { display: flex; align-items: center; gap: 8px; height: 38px; border-radius: 9px; background: var(--field); padding: 0 10px 0 12px; flex: 1; min-width: 0; }
+.character-select:hover { background: var(--field2); }
+.character-select b { font-size: 15px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.character-select small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1000 auto; }
+.character-select svg { margin-left: auto; color: var(--y3); flex: none; }
+.prompt-box { flex: 3 1 200px; min-height: 120px; display: flex; border-radius: 10px; }
+.prompt-box.over { box-shadow: 0 0 0 2px var(--accent-text); }
+.prompt { flex: 1; min-width: 0; background: var(--field); border-radius: 10px; padding: 10px 12px; resize: none; line-height: 1.5; user-select: text; font-size: 13.5px; transition: box-shadow .12s; }
+.summary-row { display: flex; align-items: center; gap: 4px; flex: none; }
+.summary { display: flex; align-items: center; gap: 8px; height: 30px; border-radius: 7px; padding: 0 9px; color: var(--y2); white-space: nowrap; font-variant-numeric: tabular-nums; flex: 1; min-width: 0; }
+.summary:hover { background: var(--over); color: var(--y1); }
+.summary.changed { color: var(--accent-text); }
+.summary svg { flex: none; }
+.summary span { overflow: hidden; text-overflow: ellipsis; }
+.summary em, .generate em { font: 600 12px/18px var(--text); min-width: 18px; padding: 0 5px; text-align: center; border-radius: 9px; background: var(--accent); color: #fff; }
+.generate em { background: rgba(255, 255, 255, .24); }
+.generate-row { display: flex; gap: 8px; flex: none; }
+.generate-row .counted { height: 34px; }
+.button.generate { flex: 1; height: 34px; font-size: 14px; font-weight: 600; }
+.last-prompts { flex: 1 1 120px; min-height: 0; overflow: auto; margin: 0 -6px; scrollbar-width: none; }
+.last-prompts h4 { font-size: 12px; font-weight: 600; color: var(--y3); padding: 8px 6px 4px; }
+.last-prompts button { display: block; width: 100%; padding: 6px; border-radius: 7px; color: var(--y2); font-size: 12px; line-height: 1.35; }
+.last-prompts button:hover { background: var(--over); color: var(--y1); }
+.last-prompts span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.missing-card { display: flex; align-items: center; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); flex: none; }
+.missing-card > span { flex: 1; min-width: 0; color: var(--y3); font-size: 12px; display: grid; }
+.missing-card b { color: var(--y1); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.studio > main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.scene { flex: 1; min-height: 0; min-width: 0; display: grid; place-items: center; margin: 18px 24px 0; position: relative; }
+.border { position: relative; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 .5px var(--line2), 0 10px 34px rgba(0, 0, 0, .24); cursor: zoom-in; background: var(--field); }
+.border.live { cursor: default; }
+.border img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scene-pending { display: block; width: 100%; height: 100%; background: linear-gradient(100deg, transparent 30%, var(--over) 50%, transparent 70%) 0 0 / 220% 100%; animation: pulse 1.6s linear infinite; }
+@keyframes pulse { from { background-position: 160% 0; } to { background-position: -60% 0; } }
+.drop-place { position: absolute; inset: -8px; border-radius: 14px; border: 2px dashed var(--accent-text); background: color-mix(in srgb, var(--background) 82%, transparent); display: grid; place-content: center; justify-items: center; gap: 8px; font-weight: 600; pointer-events: none; }
+.scene-footer { display: flex; justify-content: center; padding: 10px 16px 8px; min-height: 48px; }
+.scene-footer .g-actions { flex-wrap: wrap; justify-content: center; min-width: 0; }
+
+.strip-box { border-top: 1px solid var(--line); flex: none; display: flex; height: 124px; }
+.strip { flex: 1; min-width: 0; overflow: auto hidden; scrollbar-width: none; position: relative; }
+.strip-job { position: absolute; top: 8px; bottom: 0; }
+.strip-job header { display: flex; align-items: center; gap: 7px; height: 24px; font-size: 12px; white-space: nowrap; margin-bottom: 4px; overflow: hidden; }
+.strip-job header b { overflow: hidden; text-overflow: ellipsis; }
+.strip-job > :is(.small, .missing-button) { position: absolute; top: 28px; }
+.strip .empty { position: absolute; inset: 0; padding: 0; }
+.missing-button { width: 56px; border-radius: 6px; border: 1px dashed var(--line2); color: var(--y2); display: grid; place-content: center; justify-items: center; gap: 4px; font-size: 12px; }
+.missing-button:hover { background: var(--over); color: var(--y1); }
+.whose { display: flex; align-items: center; justify-content: center; gap: 4px; width: 76px; flex: none; border-left: 1px solid var(--line); color: var(--y2); font-weight: 500; }
+.whose:hover { color: var(--y1); background: var(--over); }
+.whose.active { color: var(--accent-text); }
+
+.sizes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.sizes button { display: grid; justify-items: center; gap: 2px; padding: 8px 0 6px; border-radius: 8px; background: var(--field); }
+.sizes button:hover { background: var(--field2); }
+.sizes rect { fill: none; stroke: var(--y2); stroke-width: 1.5; }
+.sizes b { font-size: 12px; font-weight: 550; letter-spacing: -.02em; }
+.sizes small { font-size: 11px; letter-spacing: -.02em; }
+.sizes .selected { box-shadow: inset 0 0 0 2px var(--accent-text); }
+.sizes .selected rect { stroke: var(--accent-text); fill: color-mix(in srgb, var(--accent-text) 30%, transparent); }
+.info { display: grid; gap: 7px; padding: 10px 0 14px; }
+.info > div { display: grid; grid-template-columns: 92px 1fr; gap: 10px; }
+.info dt { color: var(--y3); }
+.info dd { user-select: text; overflow-wrap: anywhere; }
+.inspector .side-by-side .button:not(.icon, .plain) { flex: 1; padding: 0 6px; }
+.inspector .info + .side-by-side { flex-wrap: wrap; }
+
+.plan { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.plan > header { display: flex; justify-content: space-between; color: var(--y2); }
+.plan > header b { color: var(--y1); font-size: 15px; }
+.plan-list { overflow: auto; display: grid; gap: 8px; max-height: min(420px, 50vh); }
+.plan article { background: var(--field); border-radius: 8px; padding: 6px 10px 9px; }
+.plan article header { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.plan article header .button { margin-left: auto; }
+.plan article p { user-select: text; overflow-wrap: anywhere; line-height: 1.5; }
+
+@media (max-width: 1180px) { .form { width: 272px; } .g-actions .button { padding: 0 8px; } }
+@media (max-height: 760px) { .strip-box { height: 106px; } .scene { margin-top: 12px; } }
+@media (min-width: 1900px) { .form { width: 380px; } .prompt { font-size: 14px; } }
+@media (min-width: 2400px) { .form { width: 480px; } }
+
+.get-started { width: min(560px, 100%); max-height: 100%; overflow: auto; display: grid; gap: 14px; }
+.get-started h2 { font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
+.get-started ol { list-style: none; margin: 0; }
+.get-started footer { display: flex; }
+.step { display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 10px 0; }
+.step + .step { border-top: 1px solid var(--line); }
+.step > i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--field2); color: var(--y2); font: 600 12px var(--text); font-variant-numeric: tabular-nums; }
+.step.done > i { background: none; color: var(--good); }
+.step > div { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.step small { overflow-wrap: anywhere; }
+.step.done b { color: var(--y2); font-weight: 500; }
